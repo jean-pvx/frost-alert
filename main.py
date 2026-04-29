@@ -1,19 +1,12 @@
 import os
-import base64
-import requests
+import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from dotenv import load_dotenv
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from googleapiclient.discovery import build
+import requests
 
-load_dotenv()
-
-SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
-SENDER = os.getenv("SENDER_EMAIL")
-RECIPIENT = os.getenv("RECIPIENT_EMAIL")
+SENDER = os.environ["SENDER_EMAIL"]
+RECIPIENT = os.environ["RECIPIENT_EMAIL"]
+APP_PASSWORD = os.environ["GMAIL_APP_PASSWORD"]
 THRESHOLD = 5.0
 
 FORECAST_URL = (
@@ -34,21 +27,6 @@ def fetch_forecast():
     return list(zip(dates, temps))
 
 
-def get_gmail_service():
-    creds = None
-    if os.path.exists("token.json"):
-        creds = Credentials.from_authorized_user_file("token.json", SCOPES)
-    if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
-            flow = InstalledAppFlow.from_client_secrets_file("credentials.json", SCOPES)
-            creds = flow.run_local_server(port=0)
-        with open("token.json", "w") as token_file:
-            token_file.write(creds.to_json())
-    return build("gmail", "v1", credentials=creds)
-
-
 def build_email_body(forecast):
     lines = []
     for date, temp in forecast:
@@ -65,14 +43,16 @@ def build_email_body(forecast):
     )
 
 
-def send_email(service, subject, body):
+def send_email(subject, body):
     message = MIMEMultipart()
     message["From"] = SENDER
     message["To"] = RECIPIENT
     message["Subject"] = subject
     message.attach(MIMEText(body, "plain", "utf-8"))
-    raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
-    service.users().messages().send(userId="me", body={"raw": raw}).execute()
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        server.login(SENDER, APP_PASSWORD)
+        server.send_message(message)
 
 
 def main():
@@ -82,9 +62,8 @@ def main():
     if not cold_days:
         return
 
-    service = get_gmail_service()
     body = build_email_body(forecast)
-    send_email(service, "⚠️ Alerte gel - Watermael-Boitsfort", body)
+    send_email("⚠️ Alerte gel - Watermael-Boitsfort", body)
 
 
 if __name__ == "__main__":
