@@ -7,7 +7,7 @@ import requests
 SENDER = os.environ["SENDER_EMAIL"]
 RECIPIENT = os.environ["RECIPIENT_EMAIL"]
 APP_PASSWORD = os.environ["GMAIL_APP_PASSWORD"]
-THRESHOLD = 5.0
+THRESHOLD = 20.0
 
 FORECAST_URL = (
     "https://api.open-meteo.com/v1/forecast"
