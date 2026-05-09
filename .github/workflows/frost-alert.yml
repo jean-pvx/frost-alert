@@ -1,24 +1,24 @@
-  name: Frost Alert                                                                                                                       
-                                                                                                                                          
-  "on":                                                                                                                                   
-    schedule:                                                                                                                             
-      - cron: "17 3 * * *"
-    workflow_dispatch:
+name: Frost Alert
 
-  jobs:
-    run:
-      runs-on: ubuntu-latest                                                                                                              
-      steps:
-        - uses: actions/checkout@v4                                                                                                       
-                  
-        - uses: actions/setup-python@v5
-          with:
-            python-version: "3.11"
+on:
+  schedule:
+    - cron: "30 11 * * *"  # 12:30 PM Brussels time (CET)
+  workflow_dispatch:      # allows manual trigger from GitHub
 
-        - run: pip install -r requirements.txt                                                                                            
-   
-        - run: python main.py                                                                                                             
-          env:    
-            SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
-            RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
-            GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install -r requirements.txt
+
+      - run: python main.py
+        env:
+          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
